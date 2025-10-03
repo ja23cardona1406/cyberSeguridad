@@ -1,0 +1,43 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-secscan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-secscan}
+      POSTGRES_DB: ${POSTGRES_DB:-secscan}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  gateway:
+    build: ./gateway
+    env_file: .env
+    depends_on: [postgres, redis, worker, ml_service, reporting]
+    ports:
+      - "8000:8000"
+
+  worker:
+    build: ./worker
+    env_file: .env
+    depends_on: [postgres, redis]
+
+  ml_service:
+    build: ./ml_service
+    env_file: .env
+    ports:
+      - "9000:9000"
+
+  reporting:
+    build: ./reporting
+    env_file: .env
+    ports:
+      - "9100:9100"
+
+volumes:
+  pgdata:
